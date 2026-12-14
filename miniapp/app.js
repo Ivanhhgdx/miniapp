@@ -377,25 +377,31 @@ function renderDayChips() {
   });
 }
 
+function getSelfStudyDays() {
+  return state.data?.selfStudyDays?.[state.week] ?? [];
+}
+
 function renderClasses() {
   if (!state.data) return;
   const entries = getEntriesForDay(state.week, state.day);
+  const isSelfStudy = getSelfStudyDays().includes(state.day);
 
   if (entries.length) {
     const first = entries[0].time;
     const last = entries[entries.length - 1].time;
     daySummary.textContent = `${entries.length} пар(ы) • ${first}–${last.split("-")[1]}`;
   } else {
-    daySummary.textContent = "Нет занятий";
+    daySummary.textContent = isSelfStudy ? "Самостоятельная работа" : "Нет занятий";
   }
 
   updateHeroDay();
+  if (isSelfStudy) renderNextClass(entries);
 
   classesWrap.innerHTML = "";
   if (!entries.length) {
     const empty = document.createElement("div");
     empty.className = "empty";
-    empty.textContent = "Сегодня можно выдохнуть — пар нет.";
+    empty.textContent = isSelfStudy ? "Самостоятельная работа студента" : "Сегодня можно выдохнуть — пар нет.";
     classesWrap.appendChild(empty);
     return;
   }
@@ -432,9 +438,10 @@ function updateHeroDay() {
 
 function renderNextClass(entries) {
   if (!entries.length) {
-    nextLabel.textContent = "Следующая пара";
-    nextClassTitle.textContent = "Пар нет";
-    nextClassMeta.textContent = "Можно отдыхать.";
+    const isSelfStudy = getSelfStudyDays().includes(state.day);
+    nextLabel.textContent = isSelfStudy ? "Выбранный день" : "Следующая пара";
+    nextClassTitle.textContent = isSelfStudy ? "Самостоятельная работа" : "Пар нет";
+    nextClassMeta.textContent = isSelfStudy ? "" : "Можно отдыхать.";
     return;
   }
 
@@ -575,7 +582,7 @@ function getWeekDayOrder(weekEntries) {
     acc[day] = index;
     return acc;
   }, {});
-  const uniqueDays = [...new Set(weekEntries.map((entry) => entry.day))];
+  const uniqueDays = [...new Set([...weekEntries.map((entry) => entry.day), ...getSelfStudyDays()])];
   return uniqueDays.sort((a, b) => {
     const aOrder = orderMap[a];
     const bOrder = orderMap[b];
@@ -594,7 +601,7 @@ function renderWeek() {
     .sort((a, b) => parseStartMinutes(a.time) - parseStartMinutes(b.time));
 
   weekClasses.innerHTML = "";
-  if (!weekEntries.length) {
+  if (!weekEntries.length && !getSelfStudyDays().length) {
     const empty = document.createElement("div");
     empty.className = "empty";
     empty.textContent = "Нет пар на этой неделе.";
@@ -620,6 +627,13 @@ function renderWeek() {
         const card = createClassCard(entry, info.blocks);
         dayWrap.appendChild(card);
       });
+
+    if (getSelfStudyDays().includes(day)) {
+      const note = document.createElement("div");
+      note.className = "empty";
+      note.textContent = "Самостоятельная работа студента";
+      dayWrap.appendChild(note);
+    }
 
     weekClasses.appendChild(dayWrap);
   });

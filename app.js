@@ -455,11 +455,16 @@ function renderDayChips() {
   });
 }
 
+function getSelfStudyDays() {
+  return state.data?.selfStudyDays?.[state.week] ?? [];
+}
+
 function renderClasses() {
   if (!state.data) return;
   const entries = getEntriesForDay(state.week, state.day);
+  const isSelfStudy = getSelfStudyDays().includes(state.day);
 
-  daySummary.textContent = ScheduleLogic.formatDaySummary(entries);
+  daySummary.textContent = isSelfStudy ? "Самостоятельная работа" : ScheduleLogic.formatDaySummary(entries);
   updateHeroDay();
   renderNextClass(entries);
 
@@ -467,7 +472,7 @@ function renderClasses() {
   if (!entries.length) {
     const empty = document.createElement("div");
     empty.className = "empty";
-    empty.textContent = "На выбранный день занятий нет.";
+    empty.textContent = isSelfStudy ? "Самостоятельная работа студента" : "На выбранный день занятий нет.";
     classesWrap.appendChild(empty);
     return;
   }
@@ -530,7 +535,7 @@ function renderNextClass(entries) {
   nextClassMeta.replaceChildren();
   if (!entry) {
     nextLabel.textContent = status.kind === "finished" ? "На сегодня" : "Выбранный день";
-    nextClassTitle.textContent = status.kind === "finished" ? "Занятия завершены" : "Занятий нет";
+    nextClassTitle.textContent = getSelfStudyDays().includes(state.day) ? "Самостоятельная работа" : (status.kind === "finished" ? "Занятия завершены" : "Занятий нет");
     nextClassTitle.disabled = true;
     nextClassTitle.removeAttribute("aria-expanded");
     nextClassTitle.classList.remove("can-expand");
@@ -683,7 +688,7 @@ function getWeekDayOrder(weekEntries) {
     acc[day] = index;
     return acc;
   }, {});
-  const uniqueDays = [...new Set(weekEntries.map((entry) => entry.day))];
+  const uniqueDays = [...new Set([...weekEntries.map((entry) => entry.day), ...getSelfStudyDays()])];
   return uniqueDays.sort((a, b) => {
     const aOrder = orderMap[a];
     const bOrder = orderMap[b];
@@ -702,7 +707,7 @@ function renderWeek() {
     .sort((a, b) => parseStartMinutes(a.time) - parseStartMinutes(b.time));
 
   weekClasses.innerHTML = "";
-  if (!weekEntries.length) {
+  if (!weekEntries.length && !getSelfStudyDays().length) {
     const empty = document.createElement("div");
     empty.className = "empty";
     empty.textContent = "На выбранной неделе занятий нет.";
@@ -728,6 +733,13 @@ function renderWeek() {
         const card = createClassCard(entry, info.blocks);
         dayWrap.appendChild(card);
       });
+
+    if (getSelfStudyDays().includes(day)) {
+      const note = document.createElement("div");
+      note.className = "empty";
+      note.textContent = "Самостоятельная работа студента";
+      dayWrap.appendChild(note);
+    }
 
     weekClasses.appendChild(dayWrap);
   });

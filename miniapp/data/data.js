@@ -7,6 +7,10 @@ window.SCHEDULE_DATA = {
     "direction": "03.03.02 Физика",
     "profile": "Космические материалы и технологии"
   },
+  "selfStudyDays": {
+    "1": ["ЧЕТВЕРГ"],
+    "2": ["ЧЕТВЕРГ"]
+  },
   "schedule": [
     {
       "week": 1,
